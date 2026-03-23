@@ -21,6 +21,7 @@ export default function App() {
   const [activeSection, setActiveSection] = useState("home");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [showOverlay, setShowOverlay] = useState(true);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -29,6 +30,15 @@ export default function App() {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  useEffect(() => {
+    if (!showOverlay) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [showOverlay]);
 
   const navItems = [
     { id: "home", label: "Home", icon: Moon },
@@ -40,6 +50,41 @@ export default function App() {
 
   return (
     <div className="bg-black min-h-screen selection:bg-[#D4AF37] selection:text-black">
+      {showOverlay && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/95 backdrop-blur-md">
+          <div className="w-[min(92vw,680px)] rounded-3xl border border-white/10 bg-[#0b0b0b] p-10 text-center shadow-[0_0_60px_rgba(212,175,55,0.15)]">
+            <button
+              type="button"
+              onClick={() => setShowOverlay(false)}
+              className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#D4AF37] transition hover:scale-105"
+              aria-label="Close overlay"
+            >
+              <Moon className="text-black" fill="black" />
+            </button>
+            <h2 className="text-3xl font-serif text-white">
+              Noor Ramadan
+            </h2>
+            <p className="mt-3 text-white/60">
+              A calm, sacred space for prayer, reflection, and light.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+              <button
+                onClick={() => setShowOverlay(false)}
+                className="rounded-full bg-[#D4AF37] px-6 py-3 text-sm font-semibold text-black transition hover:bg-[#e7c45a]"
+              >
+                Enter Experience
+              </button>
+              <button
+                onClick={() => setShowOverlay(false)}
+                className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-white/70 transition hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Navigation */}
       <nav
         className={`fixed top-0 left-0 right-0 z-[100] transition-all duration-500 ${

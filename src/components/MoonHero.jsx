@@ -9,6 +9,49 @@ const PHASES = [
   { key: "crescent", src: "/moon-crescent.png" },
 ];
 
+const INTRO_SEQUENCE = [
+  {
+    key: "intro-grow",
+    src: "/moon-full.png",
+    duration: 9000,
+    fromScale: 0.7,
+    toScale: 1.6,
+    fromZ: -100,
+    toZ: 220,
+    durationAnim: 9,
+  },
+  {
+    key: "intro-2",
+    src: "/moon-half.png",
+    duration: 9000,
+    fromScale: 0.78,
+    toScale: 1.52,
+    fromZ: -40,
+    toZ: 220,
+    durationAnim: 9,
+  },
+  {
+    key: "intro-3",
+    src: "/moon-dark.png",
+    duration: 9000,
+    fromScale: 0.85,
+    toScale: 1.7,
+    fromZ: -40,
+    toZ: 240,
+    durationAnim: 9,
+  },
+  {
+    key: "intro-4",
+    src: "/moon-crescent.png",
+    duration: 9000,
+    fromScale: 0.8,
+    toScale: 1.6,
+    fromZ: -40,
+    toZ: 220,
+    durationAnim: 9,
+  },
+];
+
 const SPARKLE_COUNT = 42;
 
 export default function MoonHero() {
@@ -18,6 +61,8 @@ export default function MoonHero() {
   const [moonTap, setMoonTap] = useState(false);
   const [gearActive, setGearActive] = useState(false);
   const [toast, setToast] = useState(false);
+  const [introStep, setIntroStep] = useState(0);
+  const [introActive, setIntroActive] = useState(true);
 
   const sparkles = useMemo(
     () =>
@@ -43,7 +88,22 @@ export default function MoonHero() {
     setCelebrate(phaseIndex === 3);
   }, [phaseIndex]);
 
+  useEffect(() => {
+    if (!introActive) return;
+    const step = INTRO_SEQUENCE[introStep];
+    const timeout = window.setTimeout(() => {
+      if (introStep < INTRO_SEQUENCE.length - 1) {
+        setIntroStep((current) => current + 1);
+      } else {
+        setIntroActive(false);
+        setPhaseIndex(PHASES.length - 1);
+      }
+    }, step.duration);
+    return () => window.clearTimeout(timeout);
+  }, [introActive, introStep]);
+
   const handleClick = () => {
+    if (introActive) return;
     setMoonTap(true);
     window.setTimeout(() => setMoonTap(false), 280);
     setPhaseIndex((current) => {
@@ -61,6 +121,7 @@ export default function MoonHero() {
 
   const activePhase = PHASES[phaseIndex];
   const isCrescent = activePhase.key === "crescent";
+  const introPhase = INTRO_SEQUENCE[introStep];
   const handleGearClick = () => {
     setGearActive(true);
     window.setTimeout(() => setGearActive(false), 500);
@@ -128,8 +189,9 @@ export default function MoonHero() {
           style={{ transformStyle: "preserve-3d" }}
         >
           <div
-            className="relative w-[420px] h-[420px] md:w-[540px] md:h-[540px] cursor-pointer"
+            className="relative w-[70vw] h-[70vw] max-w-[420px] max-h-[420px] md:w-[540px] md:h-[540px] md:max-w-none md:max-h-none cursor-pointer"
             onClick={handleClick}
+            onTouchStart={handleClick}
             role="button"
             aria-label="Change Moon Phase"
           >
@@ -145,33 +207,85 @@ export default function MoonHero() {
 
             <div className="relative w-full h-full">
               <AnimatePresence mode="wait">
-                <motion.img
-                  key={activePhase.key}
-                  src={activePhase.src}
-                  alt="Moon phase"
-                  className="absolute inset-0 w-full h-full object-cover rounded-full"
-                  initial={{ opacity: 0, scale: 0.98 }}
-                  animate={{
-                    opacity: 1,
-                    scale: isCrescent ? 1.06 : 1,
-                    rotateX: isCrescent ? 6 : 0,
-                    rotateY: isCrescent ? -8 : 0,
-                    z: isCrescent ? 60 : 0,
-                  }}
-                  whileTap={{ scale: isCrescent ? 1.09 : 1.03 }}
-                  exit={{ opacity: 0, scale: 1.02 }}
-                  transition={{ duration: 1.2, ease: "easeInOut" }}
-                  style={{
-                    filter: isCrescent
-                      ? moonTap
-                        ? "brightness(1.35) contrast(1.12)"
-                        : "brightness(1.22) contrast(1.08)"
-                      : moonTap
-                        ? "brightness(1.2) contrast(1.08)"
-                        : "brightness(1.08) contrast(1.05)",
-                    transformStyle: "preserve-3d",
-                  }}
-                />
+                {introActive ? (
+                  <>
+                    {introPhase.key === "intro-3" && (
+                      <motion.div
+                        className="absolute inset-0 rounded-full"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 0.7 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.6, ease: "easeOut" }}
+                        style={{
+                          background:
+                            "radial-gradient(circle, rgba(255,244,210,0.45) 0%, rgba(255,232,170,0.15) 50%, transparent 70%)",
+                          filter: "blur(10px)",
+                        }}
+                      />
+                    )}
+                    <motion.img
+                      key={introPhase.key}
+                      src={introPhase.src}
+                      alt="Moon phase intro"
+                      className="absolute inset-0 w-full h-full object-cover rounded-full"
+                      initial={{
+                        opacity: 0,
+                        scale: introPhase.fromScale,
+                        z: introPhase.fromZ,
+                      }}
+                    animate={{
+                      opacity: [0, 1, 1, 0],
+                      scale: [
+                        introPhase.fromScale,
+                        introPhase.toScale,
+                        introPhase.fromScale,
+                      ],
+                      z: [introPhase.fromZ, introPhase.toZ, introPhase.fromZ],
+                    }}
+                    exit={{ opacity: 0, scale: 1.02 }}
+                    transition={{
+                      duration: introPhase.durationAnim,
+                      ease: "easeInOut",
+                      times: [0, 0.35, 0.85, 1],
+                    }}
+                      style={{
+                        transformStyle: "preserve-3d",
+                        filter:
+                          introPhase.key === "intro-3"
+                            ? "brightness(1.55) contrast(1.18)"
+                            : "brightness(1.22) contrast(1.08)",
+                      }}
+                    />
+                  </>
+                ) : (
+                  <motion.img
+                    key={activePhase.key}
+                    src={activePhase.src}
+                    alt="Moon phase"
+                    className="absolute inset-0 w-full h-full object-cover rounded-full"
+                    initial={{ opacity: 0, scale: 0.98 }}
+                    animate={{
+                      opacity: 1,
+                      scale: isCrescent ? 1.06 : 1,
+                      rotateX: isCrescent ? 6 : 0,
+                      rotateY: isCrescent ? -8 : 0,
+                      z: isCrescent ? 60 : 0,
+                    }}
+                    whileTap={{ scale: isCrescent ? 1.09 : 1.03 }}
+                    exit={{ opacity: 0, scale: 1.02 }}
+                    transition={{ duration: 1.2, ease: "easeInOut" }}
+                    style={{
+                      filter: isCrescent
+                        ? moonTap
+                          ? "brightness(1.35) contrast(1.12)"
+                          : "brightness(1.22) contrast(1.08)"
+                        : moonTap
+                          ? "brightness(1.2) contrast(1.08)"
+                          : "brightness(1.08) contrast(1.05)",
+                      transformStyle: "preserve-3d",
+                    }}
+                  />
+                )}
               </AnimatePresence>
 
               <div
@@ -186,12 +300,6 @@ export default function MoonHero() {
           </div>
         </motion.div>
 
-        <div className="absolute bottom-10 right-10 text-xs font-medium tracking-[0.25em] uppercase text-[#f9e5b3]/80">
-          Click Moon
-        </div>
-        <div className="absolute bottom-10 left-10 text-xs font-medium tracking-[0.25em] uppercase text-[#f9e5b3]/70">
-          Click Moon
-        </div>
 
         <AnimatePresence>
           {celebrate && (
